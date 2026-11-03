@@ -225,7 +225,7 @@ export class PerusteStore implements IEditoitava {
           return {
             ...child,
             label: item.label,
-            ...(item.meta ? { meta: item.meta } : {}),
+            ...(item.meta ? { meta: { ...child.meta, ...item.meta } } : {}),
           };
         }
         return child;
