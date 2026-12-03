@@ -355,10 +355,13 @@ export function nodeToRoute(node: NavigationNodeDto): RouteLocationRaw | null {
       },
     };
   case 'taiteenalavaihe':
+    if (!node.meta?.taiteenalaId) {
+      return null;
+    }
     return {
       name: 'taiteenalavaihe',
       params: {
-        taiteenalaId: _.toString(node.meta!.taiteenalaId),
+        taiteenalaId: _.toString(node.meta.taiteenalaId),
         taiteenalaVaiheId: _.toString(node.id),
       },
     };
