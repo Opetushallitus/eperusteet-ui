@@ -1,8 +1,9 @@
 import { computed } from 'vue';
 import { IEditoitava } from '@shared/components/EpEditointi/EditointiStore';
 import { Sisallot } from '@shared/api/eperusteet';
-import { required, requiredIf } from '@vuelidate/validators';
-import { koodistoKoodiValidator, requiredOneLang } from '@shared/validators/required';
+import * as _ from 'lodash';
+import { helpers, required } from '@vuelidate/validators';
+import { koodistoKoodiValidator } from '@shared/validators/required';
 import { AbstractPerusteenOsaViiteStore } from '@/stores/AbstractPerusteenOsaViiteStore';
 import { LaajuusYksikko } from '@shared/tyypit';
 
@@ -37,25 +38,25 @@ export class TaiteenalaVaiheStore extends AbstractPerusteenOsaViiteStore impleme
   public readonly validator = computed(() => {
     return {
       koodi: { required },
+      minimiLaajuus: {
+        'max-laajuus': (minimiLaajuus: number | null | undefined, vaihe: { laajuus?: number | null }) => {
+          return _.isNil(minimiLaajuus) || _.isNil(vaihe?.laajuus) || minimiLaajuus <= vaihe.laajuus;
+        },
+      },
       tavoitealueet: {
-        $each: {
+        $each: helpers.forEach({
           otsikko: {
-            required: requiredIf((value) => {
-              return value && value.tavoiteAlueTyyppi === 'OTSIKKO';
-            }),
+            required: (otsikko: unknown, tavoitealue: { tavoiteAlueTyyppi?: string }) => {
+              return tavoitealue?.tavoiteAlueTyyppi !== 'OTSIKKO' || !!otsikko;
+            },
           },
           tavoitteet: {
-            $each: {
+            $each: helpers.forEach({
               ...koodistoKoodiValidator(),
               uri: { required },
-            },
+            }),
           },
-          keskeisetSisaltoalueet: {
-            $each: {
-              ...requiredOneLang(),
-            },
-          },
-        },
+        }),
       },
     };
   });

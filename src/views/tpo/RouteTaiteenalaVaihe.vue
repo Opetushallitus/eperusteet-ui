@@ -16,7 +16,7 @@
       </h2>
     </template>
 
-    <template #default="{ data, isEditing }">
+    <template #default="{ data, isEditing, validation }">
       <div class="flex gap-4 lg:w-4/5">
         <div
           v-if="isEditing"
@@ -47,6 +47,7 @@
                 v-model="data.minimiLaajuus"
                 :class="{ 'w-[80px]': isEditing }"
                 :is-editing="isEditing"
+                :validation="validation.minimiLaajuus"
                 nolla-sallittu
               >
                 <span v-if="isEditing">-</span>
@@ -172,7 +173,7 @@ const versionumero = computed(() => {
   return route.query.versionumero ? _.toNumber(route.query.versionumero) : undefined;
 });
 
-const laajuusYksikot = [LaajuusYksikko.OPINTOPISTE, LaajuusYksikko.TUNTI];
+const laajuusYksikot = [LaajuusYksikko.OPINTOPISTE, LaajuusYksikko.OPETUSTUNTI];
 
 const annettu = (arvo?: number | null) => !_.isNil(arvo);
 

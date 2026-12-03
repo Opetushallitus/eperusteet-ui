@@ -679,7 +679,6 @@ window.addEventListener('beforeunload', e => {
 });
 
 router.beforeEach((to, from, next) => {
-  // Empty optional params from URL parsing break router-link exact-active matching
   if (to.name && _.some(to.params, param => param === '')) {
     next({
       name: to.name,
