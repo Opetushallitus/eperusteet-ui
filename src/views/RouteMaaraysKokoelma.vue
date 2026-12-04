@@ -100,6 +100,12 @@
         >
           {{ $t('julkaistu') }}
         </EpToggle>
+        <EpToggle
+          v-model="query.poistettu"
+          checkbox
+        >
+          {{ $t('poistettu') }}
+        </EpToggle>
       </div>
 
       <ep-spinner v-if="!maaraykset" />
@@ -164,6 +170,7 @@ interface MaaraysQuery {
   koulutustyyppi: string | null,
   luonnos?: boolean,
   julkaistu?: boolean,
+  poistettu?: boolean,
   tyyppi?: any,
 }
 
