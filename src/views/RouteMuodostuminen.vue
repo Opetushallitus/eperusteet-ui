@@ -647,6 +647,7 @@ const optionsTutkinnonOsat = computed(() => {
         kuvaus: null,
         vieras: null,
         tunniste: null,
+        uuid: genUuid(),
         pakollinen: false,
         erikoisuus: null,
         _tutkinnonOsaViite: '' + original.id,
