@@ -2,7 +2,7 @@ import { EditointiStore, EditoitavaFeatures, IEditoitava } from '@shared/compone
 import * as _ from 'lodash';
 import { computed } from 'vue';
 import { minLength, required, requiredIf } from '@vuelidate/validators';
-import { Api, Maaraykset, MaarayksetParams, MaaraysDto, MaaraysDtoLiittyyTyyppiEnum, MaaraysDtoTyyppiEnum, MaaraysLiiteDtoTyyppiEnum, Perusteet, baseURL } from '@shared/api/eperusteet';
+import { Api, Maaraykset, MaarayksetParams, MaaraysDto, MaaraysDtoLiittyyTyyppiEnum, MaaraysDtoTilaEnum, MaaraysDtoTyyppiEnum, MaaraysLiiteDtoTyyppiEnum, Perusteet, baseURL } from '@shared/api/eperusteet';
 import { Kielet, UiKielet } from '@shared/stores/kieli';
 import { requiredOneLang } from '@shared/validators/required';
 import { Kieli } from '@shared/tyypit';
@@ -97,7 +97,7 @@ export class MaarayksetEditStore implements IEditoitava {
   public features(data: any) {
     return computed(() => {
       return {
-        editable: !data.peruste,
+        editable: !data.peruste && data.tila !== MaaraysDtoTilaEnum.POISTETTU,
       } as EditoitavaFeatures;
     });
   }
