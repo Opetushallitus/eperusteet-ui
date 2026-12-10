@@ -227,10 +227,15 @@
               </EpButton>
             </template>
             <template v-else>
-              <EpKoulutuksenOsaTavoitteet
-                :tavoitteet="data.tavoitteet"
-                :tavoiteryhmat="data.tavoiteryhmat"
-              />
+              <ul v-if="data.tavoitteet.length > 0">
+                <li
+                  v-for="tavoite in data.tavoitteet"
+                  :key="tavoite.id"
+                >
+                  {{ $kaanna(tavoite) }}
+                </li>
+              </ul>
+              <EpKoulutuksenOsaTavoiteryhmat :tavoiteryhmat="data.tavoiteryhmat" />
               <p
                 v-if="data.tavoitteet.length === 0 && data.tavoiteryhmat.length === 0"
                 class="font-italic"
@@ -339,7 +344,7 @@ import EpFormGroup from '@shared/components/forms/EpFormGroup.vue';
 import EpInputGroup from '@shared/components/EpInputGroup/EpInputGroup.vue';
 import { Koulutustyyppi } from '@shared/tyypit';
 import EpTelmaTavoitteet from '@/components/EpTelmaTavoitteet.vue';
-import EpKoulutuksenOsaTavoitteet from '@shared/components/EpKoulutuksenosa/EpKoulutuksenOsaTavoitteet.vue';
+import EpKoulutuksenOsaTavoiteryhmat from '@shared/components/EpKoulutuksenosa/EpKoulutuksenOsaTavoiteryhmat.vue';
 import { hasHtmlContent } from '@shared/utils/helpers';
 
 const props = defineProps<{

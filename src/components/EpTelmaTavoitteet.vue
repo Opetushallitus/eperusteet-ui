@@ -169,7 +169,7 @@ const rivit = computed({
 
 function paivitaRivi(rivi: Rivi, value: Tavoite) {
   if (rivi.type === 'otsikko') {
-    rivi.ryhma.otsikko = value;
+    rivi.ryhma = { ...rivi.ryhma, otsikko: value };
   }
   else {
     rivi.tavoite = value;
