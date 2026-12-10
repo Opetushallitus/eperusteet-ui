@@ -624,6 +624,7 @@ const optionsKoodit = computed(() => {
     clone(original) {
       return {
         ...original,
+        uuid: genUuid(),
         muodostumisSaanto: {
           laajuus: {},
         },
