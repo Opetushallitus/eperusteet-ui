@@ -258,17 +258,17 @@
               </slot>
             </template>
             <template #cell(tila)="{ item }">
-              <div class="flex">
-                {{ $t(item.tila) }}
-                <ep-button
-                  v-if="item.tila === 'poistettu' && stateChangeAllowed(item.oikeudet.perusteprojekti)"
-                  variant="link py-0"
-                  icon="keyboard_return"
-                  @click="restore(item)"
-                >
-                  {{ $t('palauta') }}
-                </ep-button>
-              </div>
+              {{ $t(item.tila) }}
+            </template>
+            <template #cell(toiminnot)="{ item }">
+              <ep-button
+                v-if="item.tila === 'poistettu' && stateChangeAllowed(item.oikeudet.perusteprojekti)"
+                variant="primary"
+                size="sm"
+                @click="restore(item)"
+              >
+                {{ $t('palauta') }}
+              </ep-button>
             </template>
           </EpTable>
         </div>
@@ -569,6 +569,10 @@ const initialFields = computed((): any => {
     sortable: true,
     label: $t('paatospaivamaara') as string,
     formatter: dateFormatter,
+  }, {
+    key: 'toiminnot',
+    sortable: false,
+    label: $t('toiminnot') as string,
   }];
 });
 
