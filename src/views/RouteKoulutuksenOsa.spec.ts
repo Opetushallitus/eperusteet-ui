@@ -58,6 +58,8 @@ describe('RouteKoulutuksenOsa laaja-alainen osaaminen', () => {
         provide: { kuvaHandler: null },
         stubs: {
           ...globalStubs.stubs,
+          EpKoulutuksenOsaTavoitteet: false,
+          EpHeading: false,
           EpEditointi: {
             template: '<div><slot :data="data" :is-editing="isEditing" :validation="{}" /></div>',
             setup: () => ({ data, isEditing }),
