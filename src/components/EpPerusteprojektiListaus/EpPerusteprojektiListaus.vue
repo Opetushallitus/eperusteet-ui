@@ -577,10 +577,7 @@ const initialFields = computed((): any => {
 });
 
 const fields = computed(() => {
-  return _.filter(initialFields.value, (field: any) =>
-    props.fieldKeys.length === 0
-    || _.includes(props.fieldKeys, field.key)
-    || (field.key === 'toiminnot' && _.includes(props.fieldKeys, 'tila')));
+  return _.filter(initialFields.value, (field: any) => props.fieldKeys.length === 0 || _.includes(props.fieldKeys, field.key));
 });
 
 const filtersInclude = (filter) => {
