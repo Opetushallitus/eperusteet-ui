@@ -1,0 +1,168 @@
+import { shallowMount, flushPromises } from '@vue/test-utils';
+import { reactive, ref } from 'vue';
+import { vi } from 'vitest';
+import { globalStubs } from '@shared/utils/__tests__/stubs';
+import { Koulutustyyppi } from '@shared/tyypit';
+import RouteKoulutuksenOsa from './RouteKoulutuksenOsa.vue';
+
+vi.mock('vue-router', async (importOriginal) => ({
+  ...await importOriginal<typeof import('vue-router')>(),
+  useRoute: () => ({ params: { koulutuksenosaId: '1' }, query: {} }),
+}));
+
+vi.mock('@/stores/KoulutuksenOsaStore', () => ({
+  KoulutuksenOsaStore: class {},
+}));
+
+vi.mock('@shared/components/EpEditointi/EditointiStore', () => ({
+  EditointiStore: class {
+    data = { laajuusMinimi: null, laajuusMaksimi: null };
+  },
+}));
+
+describe('RouteKoulutuksenOsa laaja-alainen osaaminen', () => {
+  const data = reactive({
+    tavoitteet: [] as Array<{ fi: string }>,
+    tavoiteryhmat: [] as Array<{
+      id?: number;
+      otsikko?: { fi: string };
+      tavoitteet: Array<{ fi: string }>;
+    }>,
+    koulutusOsanKoulutustyyppi: '',
+    laajaAlaisenOsaamisenKuvaus: null as { fi?: string | null } | null,
+  });
+  const isEditing = ref(false);
+  const koulutustyyppi = ref<Koulutustyyppi>(Koulutustyyppi.telmavalmentava);
+
+  beforeEach(() => {
+    data.laajaAlaisenOsaamisenKuvaus = null;
+    data.tavoitteet = [];
+    data.tavoiteryhmat = [];
+    data.koulutusOsanKoulutustyyppi = '';
+    isEditing.value = false;
+    koulutustyyppi.value = Koulutustyyppi.telmavalmentava;
+  });
+
+  async function render() {
+    const wrapper = shallowMount(RouteKoulutuksenOsa, {
+      props: {
+        perusteStore: {
+          perusteId: ref(1),
+          peruste: ref({ koulutustyyppi: koulutustyyppi.value }),
+          julkaisukielet: ref(['fi']),
+          blockUntilInitialized: async () => {},
+        } as never,
+      },
+      global: {
+        ...globalStubs,
+        provide: { kuvaHandler: null },
+        stubs: {
+          ...globalStubs.stubs,
+          EpEditointi: {
+            template: '<div><slot :data="data" :is-editing="isEditing" :validation="{}" /></div>',
+            setup: () => ({ data, isEditing }),
+          },
+          EpFormGroup: {
+            props: ['label'],
+            template: '<div><span v-if="label">{{ label }}</span><slot name="label" /><slot /></div>',
+          },
+          EpRadio: {
+            props: ['modelValue', 'value'],
+            emits: ['update:modelValue'],
+            template: '<button :data-value="value" @click="$emit(\'update:modelValue\', value)"><slot /></button>',
+          },
+        },
+      },
+    });
+    await flushPromises();
+    return wrapper;
+  }
+
+  it('hides an empty TELMA field in view mode but shows it for editing', async () => {
+    const wrapper = await render();
+    expect(wrapper.text()).not.toContain('laaja-alainen-osaaminen');
+
+    data.laajaAlaisenOsaamisenKuvaus = { fi: null };
+    await wrapper.vm.$nextTick();
+    expect(wrapper.text()).not.toContain('laaja-alainen-osaaminen');
+
+    data.laajaAlaisenOsaamisenKuvaus = { fi: '<p>&nbsp;</p>' };
+    await wrapper.vm.$nextTick();
+    expect(wrapper.text()).not.toContain('laaja-alainen-osaaminen');
+
+    isEditing.value = true;
+    await wrapper.vm.$nextTick();
+    expect(wrapper.text()).toContain('laaja-alainen-osaaminen');
+  });
+
+  it('shows a populated TELMA field and preserves the TUVA view', async () => {
+    data.laajaAlaisenOsaamisenKuvaus = { fi: '<p>Osaaminen</p>' };
+    const wrapper = await render();
+    expect(wrapper.text()).toContain('laaja-alainen-osaaminen');
+
+    data.laajaAlaisenOsaamisenKuvaus = { fi: '<img src="test.png">' };
+    await wrapper.vm.$nextTick();
+    expect(wrapper.text()).toContain('laaja-alainen-osaaminen');
+
+    koulutustyyppi.value = Koulutustyyppi.tutkintoonvalmentava;
+    data.laajaAlaisenOsaamisenKuvaus = null;
+    const tuva = await render();
+    expect(tuva.text()).toContain('laaja-alainen-osaaminen');
+  });
+
+  it('allows selecting and displaying TELMA only for a TELMA peruste', async () => {
+    isEditing.value = true;
+    const wrapper = await render();
+    const telma = wrapper.find('button[data-value="telma"]');
+    expect(telma.exists()).toBe(true);
+    expect(telma.text()).toBe('koulutustyyppi_32');
+
+    await telma.trigger('click');
+    expect(data.koulutusOsanKoulutustyyppi).toBe('telma');
+    isEditing.value = false;
+    await wrapper.vm.$nextTick();
+    expect(wrapper.text()).toContain('koulutustyyppi_32');
+
+    koulutustyyppi.value = Koulutustyyppi.tutkintoonvalmentava;
+    isEditing.value = true;
+    const tuva = await render();
+    expect(tuva.find('button[data-value="telma"]').exists()).toBe(false);
+    expect(tuva.find('button[data-value="tutkintokoulutukseenvalmentava"]').exists()).toBe(true);
+  });
+
+  it('uses the selectable editor only for TELMA and keeps TUVA objectives flat', async () => {
+    data.tavoiteryhmat = [
+      {
+        otsikko: { fi: 'Yhteiskuntataidot' },
+        tavoitteet: [{ fi: 'Ensimmäinen tavoite' }],
+      },
+      {
+        otsikko: { fi: 'Opiskelutaidot' },
+        tavoitteet: [{ fi: 'Toinen tavoite' }],
+      },
+    ];
+    const telma = await render();
+    const text = telma.text();
+    const sections = ['osaamistavoitteet', 'opiskelija', 'Yhteiskuntataidot', 'Ensimmäinen tavoite', 'Opiskelutaidot', 'Toinen tavoite'];
+    expect(text.match(/osaamistavoitteet/g)).toHaveLength(1);
+    expect(text.match(/opiskelija/g)).toHaveLength(1);
+    sections.forEach((section, index) => {
+      expect(text.indexOf(section)).toBeGreaterThan(index ? text.indexOf(sections[index - 1]) : -1);
+    });
+    isEditing.value = true;
+    await telma.vm.$nextTick();
+    expect(telma.findComponent({ name: 'EpTelmaTavoitteet' }).exists()).toBe(true);
+
+    koulutustyyppi.value = Koulutustyyppi.tutkintoonvalmentava;
+    data.tavoitteet = [{ fi: 'TUVA tavoite' }];
+    data.tavoiteryhmat = [];
+    isEditing.value = false;
+    const tuva = await render();
+    expect(tuva.text()).toContain('TUVA tavoite');
+    expect(tuva.text()).not.toContain('Yhteiskuntataidot');
+    isEditing.value = true;
+    await tuva.vm.$nextTick();
+    expect(tuva.findComponent({ name: 'EpTelmaTavoitteet' }).exists()).toBe(false);
+    expect(tuva.find('ep-button-stub[icon="add"]').exists()).toBe(true);
+  });
+});

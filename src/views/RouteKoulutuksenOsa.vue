@@ -32,11 +32,11 @@
                 name="koulutustyyppi"
                 :validation="validation.koulutusOsanKoulutustyyppi"
               >
-                {{ $t(type) }}
+                {{ $t(koulutustyyppiLabel(type)) }}
               </EpRadio>
             </template>
             <template v-else>
-              {{ $t(data.koulutusOsanKoulutustyyppi) }}
+              {{ $t(koulutustyyppiLabel(data.koulutusOsanKoulutustyyppi)) }}
             </template>
             <p
               v-if="!isEditing && !data.koulutusOsanKoulutustyyppi"
@@ -176,7 +176,13 @@
             {{ $t(koulutuksenOsaTavoitteetOtsikko(koulutustyyppi)) }}
           </h3>
           <EpFormGroup :label="$t('opiskelija')">
-            <template v-if="isEditing">
+            <EpTelmaTavoitteet
+              v-if="isEditing && koulutustyyppi === Koulutustyyppi.telmavalmentava"
+              :tavoitteet="data.tavoitteet"
+              :tavoiteryhmat="data.tavoiteryhmat"
+              @update="(tavoitteet, tavoiteryhmat) => { data.tavoitteet = tavoitteet; data.tavoiteryhmat = tavoiteryhmat; }"
+            />
+            <template v-else-if="isEditing">
               <VueDraggable
                 v-bind="tavoitteetOptions"
                 v-model="data.tavoitteet"
@@ -200,10 +206,7 @@
                       </template>
                     </EpInput>
                   </div>
-                  <div
-                    v-if="isEditing"
-                    class="w-1/12"
-                  >
+                  <div class="w-1/12">
                     <div
                       class="default-icon clickable mt-1"
                       @click="onRemoveListItem(tavoite, 'tavoitteet')"
@@ -216,7 +219,6 @@
                 </div>
               </VueDraggable>
               <EpButton
-                v-if="isEditing"
                 variant="outline"
                 icon="add"
                 @click="onAddListItem('tavoitteet')"
@@ -224,8 +226,8 @@
                 {{ $t('lisaa-tavoite') }}
               </EpButton>
             </template>
-            <template v-else-if="data.tavoitteet.length > 0">
-              <ul>
+            <template v-else>
+              <ul v-if="data.tavoitteet.length > 0">
                 <li
                   v-for="tavoite in data.tavoitteet"
                   :key="tavoite.id"
@@ -233,37 +235,58 @@
                   {{ $kaanna(tavoite) }}
                 </li>
               </ul>
+              <template v-if="koulutustyyppi === Koulutustyyppi.telmavalmentava && data.tavoiteryhmat.length > 0">
+                <div
+                  v-for="(ryhma, ryhmaIndex) in data.tavoiteryhmat"
+                  :key="ryhma.id ?? ryhmaIndex"
+                  class="mb-4"
+                >
+                  <h4 class="text-primary">
+                    {{ $kaanna(ryhma.otsikko) }}
+                  </h4>
+                  <ul>
+                    <li
+                      v-for="(tavoite, tavoiteIndex) in ryhma.tavoitteet"
+                      :key="tavoite.id ?? tavoiteIndex"
+                    >
+                      {{ $kaanna(tavoite) }}
+                    </li>
+                  </ul>
+                </div>
+              </template>
+              <p
+                v-if="data.tavoitteet.length === 0 && (koulutustyyppi !== Koulutustyyppi.telmavalmentava || data.tavoiteryhmat.length === 0)"
+                class="font-italic"
+              >
+                {{ $t('ei-asetettu') }}
+              </p>
             </template>
-            <p
-              v-else-if="!isEditing"
-              class="font-italic"
-            >
-              {{ $t('ei-asetettu') }}
-            </p>
           </EpFormGroup>
         </div>
       </div>
-      <hr>
-      <div class="flex flex-wrap gap-4">
-        <div class="md:w-5/6">
-          <EpFormGroup>
-            <template #label>
-              <h3>{{ $t('laaja-alainen-osaaminen') }}</h3>
-            </template>
-            <EpContent
-              v-if="isEditing || !isEditing && data.laajaAlaisenOsaamisenKuvaus"
-              v-model="data.laajaAlaisenOsaamisenKuvaus"
-              layout="normal"
-              :is-editable="isEditing"
-              :kuva-handler="kuvaHandler"
-            />
-            <EpAlert
-              v-if="!isEditing && !data.laajaAlaisenOsaamisenKuvaus"
-              :text="$t('ei-sisaltoa')"
-            />
-          </EpFormGroup>
+      <template v-if="isEditing || koulutustyyppi !== Koulutustyyppi.telmavalmentava || (data.laajaAlaisenOsaamisenKuvaus && hasContent($kaanna(data.laajaAlaisenOsaamisenKuvaus, false, false)))">
+        <hr>
+        <div class="flex flex-wrap gap-4">
+          <div class="md:w-5/6">
+            <EpFormGroup>
+              <template #label>
+                <h3>{{ $t('laaja-alainen-osaaminen') }}</h3>
+              </template>
+              <EpContent
+                v-if="isEditing || !isEditing && data.laajaAlaisenOsaamisenKuvaus"
+                v-model="data.laajaAlaisenOsaamisenKuvaus"
+                layout="normal"
+                :is-editable="isEditing"
+                :kuva-handler="kuvaHandler"
+              />
+              <EpAlert
+                v-if="!isEditing && !data.laajaAlaisenOsaamisenKuvaus"
+                :text="$t('ei-sisaltoa')"
+              />
+            </EpFormGroup>
+          </div>
         </div>
-      </div>
+      </template>
       <hr>
       <div class="flex flex-wrap gap-4">
         <div class="md:w-5/6">
@@ -337,6 +360,8 @@ import { koulutuksenOsaLaajuusYksikko, koulutuksenOsaTavoitteetOtsikko } from '@
 import EpRadio from '@shared/components/forms/EpRadio.vue';
 import EpFormGroup from '@shared/components/forms/EpFormGroup.vue';
 import EpInputGroup from '@shared/components/EpInputGroup/EpInputGroup.vue';
+import { Koulutustyyppi } from '@shared/tyypit';
+import EpTelmaTavoitteet from '@/components/EpTelmaTavoitteet.vue';
 
 const props = defineProps<{
   perusteStore: PerusteStore;
@@ -359,9 +384,12 @@ const koulutuksenosaId = computed(() => {
 
 const kuvaHandler = inject('kuvaHandler');
 
+const telmaKoulutusOsanKoulutustyyppi = 'telma';
+
 const koulutusOsanKoulutustyypit = computed((): string[] => {
   return [
     _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.TUTKINTOKOULUTUKSEENVALMENTAVA),
+    ...(koulutustyyppi.value === Koulutustyyppi.telmavalmentava ? [telmaKoulutusOsanKoulutustyyppi] : []),
     _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.PERUSOPETUS),
     _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.LUKIOKOULUTUS),
     _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.AMMATILLINENKOULUTUS),
@@ -474,6 +502,16 @@ watch(versionumero, async () => {
   await fetch();
 });
 const koulutustyyppi = computed(() => props.perusteStore.peruste.value?.koulutustyyppi);
+
+function koulutustyyppiLabel(type: string) {
+  return type === telmaKoulutusOsanKoulutustyyppi ? Koulutustyyppi.telmavalmentava : type;
+}
+
+function hasContent(html?: string) {
+  const element = document.createElement('template');
+  element.innerHTML = html || '';
+  return !!element.content.textContent?.trim() || !!element.content.querySelector('img, table');
+}
 
 </script>
 

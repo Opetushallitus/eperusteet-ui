@@ -14,7 +14,19 @@ export class KoulutuksenOsaStore extends AbstractPerusteenOsaViiteStore implemen
   }
 
   public async load() {
-    return this.fetchPerusteenOsat();
+    const data = await this.fetchPerusteenOsat();
+    if (!data) {
+      return data;
+    }
+
+    return {
+      ...data,
+      tavoiteryhmat: (data.tavoiteryhmat || []).map(ryhma => ({
+        ...ryhma,
+        otsikko: ryhma.otsikko || {},
+        tavoitteet: ryhma.tavoitteet || [],
+      })),
+    };
   }
 
   public readonly validator = computed(() => {
