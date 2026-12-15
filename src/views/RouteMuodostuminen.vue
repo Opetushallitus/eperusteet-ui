@@ -624,6 +624,7 @@ const optionsKoodit = computed(() => {
     clone(original) {
       return {
         ...original,
+        uuid: genUuid(),
         muodostumisSaanto: {
           laajuus: {},
         },
@@ -647,6 +648,7 @@ const optionsTutkinnonOsat = computed(() => {
         kuvaus: null,
         vieras: null,
         tunniste: null,
+        uuid: genUuid(),
         pakollinen: false,
         erikoisuus: null,
         _tutkinnonOsaViite: '' + original.id,

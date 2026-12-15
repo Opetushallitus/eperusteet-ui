@@ -18,7 +18,8 @@
         <EpColorIndicator
           v-if="tosa"
           :size="10"
-          :background-color="tutkinnonOsaColor"
+          :kind="tutkinnonOsaKind"
+          :background-color="ColorMap[tutkinnonOsaKind]"
           class="ml-2 mr-2"
         />
         {{ $kaanna(nimi) }} <span v-if="koodiArvo">({{ koodiArvo }})</span>
@@ -146,6 +147,7 @@ import EpInput from '@shared/components/forms/EpInput.vue';
 import EpToggle from '@shared/components/forms/EpToggle.vue';
 import { ref, computed, watch, onMounted, useTemplateRef } from 'vue';
 import _ from 'lodash';
+import { v4 as genUuid } from 'uuid';
 import { DefaultRyhma, ryhmaTemplate, isRakenneOsaOpen } from './utils';
 import EpRakenneModal from '@/components/muodostuminen/EpRakenneModal.vue';
 import TutkinnonosatAddModal from '@/components/muodostuminen/TutkinnonosatAddModal.vue';
@@ -252,31 +254,17 @@ const laskettu = computed(() => {
 });
 
 onMounted(() => {
-  pakollinenChanged();
-
-  if (!props.modelValue.muodostumisSaanto) {
-    emit('update:modelValue', {
-      ...props.modelValue,
-      muodostumisSaanto: {
-        laajuus: {
-          minimi: 0,
-          maksimi: null,
-        },
+  innerModel.value = {
+    ...props.modelValue,
+    pakollinen: props.pakollinen,
+    muodostumisSaanto: {
+      ...props.modelValue.muodostumisSaanto,
+      laajuus: props.modelValue.muodostumisSaanto?.laajuus ?? {
+        minimi: 0,
+        maksimi: null,
       },
-    });
-  }
-  else if (!props.modelValue.muodostumisSaanto?.laajuus) {
-    emit('update:modelValue', {
-      ...props.modelValue,
-      muodostumisSaanto: {
-        ...props.modelValue.muodostumisSaanto,
-        laajuus: {
-          minimi: 0,
-          maksimi: null,
-        },
-      },
-    });
-  }
+    },
+  };
 });
 
 const laajuusValidointi = computed(() => {
@@ -368,12 +356,8 @@ const color = computed(() => {
   return rakenneNodecolor(props.modelValue, props.pakollinen);
 });
 
-const tutkinnonOsaColor = computed(() => {
-  if (innerModel.value.pakollinen) {
-    return ColorMap['pakollinen'];
-  }
-
-  return ColorMap['valinnainen'];
+const tutkinnonOsaKind = computed(() => {
+  return innerModel.value.pakollinen ? 'pakollinen' : 'valinnainen';
 });
 
 const isRyhma = computed(() => {
@@ -439,6 +423,7 @@ const lisaaTutkinnonosat = (tutkinnonosat) => {
           kuvaus: null,
           vieras: null,
           tunniste: null,
+          uuid: genUuid(),
           pakollinen: false,
           erikoisuus: null,
           _tutkinnonOsaViite: tosa._tutkinnonOsaViite,
