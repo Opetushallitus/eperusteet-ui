@@ -4,7 +4,7 @@
       :provider="perusteOppaatStore"
       :edit-route="'opas'"
       :new-route="{ name: 'opasLuonti' }"
-      :field-keys="['nimi','koulutustyyppi','tila','luotu', 'globalVersion.aikaleima']"
+      :field-keys="['nimi','koulutustyyppi','tila','luotu', 'globalVersion.aikaleima', 'toiminnot']"
       :filters="['koulutustyyppi', 'peruste', 'tila']"
       :show-cards="!$isAdmin() && !$hasOphCrud()"
     >
