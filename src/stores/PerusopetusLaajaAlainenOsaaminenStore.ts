@@ -58,6 +58,10 @@ export class PerusopetusLaajaAlainenOsaaminenStore implements IEditoitava {
   }
 
   public async lock() {
+    if (!this.laoId) {
+      return null;
+    }
+
     try {
       const res = await PerusopetusLaajaAlainenOsaaminenLukko.checkLockPerusopetusLao(this.perusteId, this.laoId!);
       return res.data;
@@ -68,11 +72,19 @@ export class PerusopetusLaajaAlainenOsaaminenStore implements IEditoitava {
   }
 
   public async acquire() {
+    if (!this.laoId) {
+      return null;
+    }
+
     const res = await PerusopetusLaajaAlainenOsaaminenLukko.lockPerusopetusLao(this.perusteId, this.laoId!);
     return res.data;
   }
 
   public async release() {
+    if (!this.laoId) {
+      return;
+    }
+
     await PerusopetusLaajaAlainenOsaaminenLukko.unlockPerusopetusLao(this.perusteId, this.laoId!);
   }
 }
