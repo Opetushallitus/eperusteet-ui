@@ -31,6 +31,17 @@ function render(
 }
 
 describe('TELMA objectives editor', () => {
+  it('shows the heading below the list type selector only in simple mode', async () => {
+    const wrapper = render();
+    expect(wrapper.get('fieldset + h4').text()).toBe('opiskelija');
+
+    await wrapper.get('input[value="valiotsikot"]').setValue();
+    expect(wrapper.find('h4').exists()).toBe(false);
+
+    await wrapper.get('input[value="yksinkertainen"]').setValue();
+    expect(wrapper.get('fieldset + h4').text()).toBe('opiskelija');
+  });
+
   it('adds ordinary objectives without requiring a subtitle and creates optional subtitles', async () => {
     const wrapper = render();
     expect(wrapper.find<HTMLInputElement>('input[value="yksinkertainen"]').element.checked).toBe(true);
@@ -62,6 +73,7 @@ describe('TELMA objectives editor', () => {
       ],
     );
     expect(wrapper.find<HTMLInputElement>('input[value="valiotsikot"]').element.checked).toBe(true);
+    expect(wrapper.find('h4').exists()).toBe(false);
     expect(wrapper.find('input[value="yksinkertainen"]').attributes('disabled')).toBeDefined();
     const draggable = wrapper.findComponent({ name: 'VueDraggable' });
     const rows = draggable.props('modelValue');

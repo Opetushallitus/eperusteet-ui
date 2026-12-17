@@ -175,7 +175,7 @@
           <h3 class="mb-4">
             {{ $t(koulutuksenOsaTavoitteetOtsikko(koulutustyyppi)) }}
           </h3>
-          <EpFormGroup :label="$t('opiskelija')">
+          <div class="mb-4">
             <EpTelmaTavoitteet
               v-if="isEditing && koulutustyyppi === Koulutustyyppi.telmavalmentava"
               :tavoitteet="data.tavoitteet"
@@ -183,6 +183,9 @@
               @update="(tavoitteet, tavoiteryhmat) => { data.tavoitteet = tavoitteet; data.tavoiteryhmat = tavoiteryhmat; }"
             />
             <template v-else-if="isEditing">
+              <h4 class="mb-2 font-semibold">
+                {{ $t('opiskelija') }}
+              </h4>
               <VueDraggable
                 v-bind="tavoitteetOptions"
                 v-model="data.tavoitteet"
@@ -227,14 +230,19 @@
               </EpButton>
             </template>
             <template v-else>
-              <ul v-if="data.tavoitteet.length > 0">
-                <li
-                  v-for="tavoite in data.tavoitteet"
-                  :key="tavoite.id"
-                >
-                  {{ $kaanna(tavoite) }}
-                </li>
-              </ul>
+              <template v-if="data.tavoitteet.length > 0">
+                <h4 class="mb-2 font-semibold">
+                  {{ $t('opiskelija') }}
+                </h4>
+                <ul>
+                  <li
+                    v-for="tavoite in data.tavoitteet"
+                    :key="tavoite.id"
+                  >
+                    {{ $kaanna(tavoite) }}
+                  </li>
+                </ul>
+              </template>
               <EpKoulutuksenOsaTavoiteryhmat :tavoiteryhmat="data.tavoiteryhmat" />
               <p
                 v-if="data.tavoitteet.length === 0 && data.tavoiteryhmat.length === 0"
@@ -243,7 +251,7 @@
                 {{ $t('ei-asetettu') }}
               </p>
             </template>
-          </EpFormGroup>
+          </div>
         </div>
       </div>
       <template v-if="naytaLaajaAlainenOsaaminen(data, isEditing)">

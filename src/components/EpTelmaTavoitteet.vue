@@ -25,6 +25,12 @@
       {{ $t('poista-valiotsikot-vaihtaaksesi-listatyyppia') }}
     </p>
   </fieldset>
+  <h4
+    v-if="listatyyppi === 'yksinkertainen'"
+    class="mb-2 font-semibold"
+  >
+    {{ $t('opiskelija') }}
+  </h4>
   <VueDraggable
     v-model="rivit"
     v-bind="dragOptions"
