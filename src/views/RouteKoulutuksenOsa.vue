@@ -269,48 +269,50 @@
           </div>
         </div>
       </template>
-      <hr>
-      <div class="flex flex-wrap gap-4">
-        <div class="md:w-5/6">
-          <EpFormGroup>
-            <template #label>
-              <h3>{{ $t('keskeinen-sisalto') }}</h3>
-            </template>
-            <EpContent
-              v-if="isEditing || !isEditing && data.keskeinenSisalto"
-              v-model="data.keskeinenSisalto"
-              layout="normal"
-              :is-editable="isEditing"
-              :kuva-handler="kuvaHandler"
-            />
-            <EpAlert
-              v-if="!isEditing && !data.keskeinenSisalto"
-              :text="$t('ei-sisaltoa')"
-            />
-          </EpFormGroup>
+      <template v-if="koulutustyyppi !== Koulutustyyppi.telmavalmentava">
+        <hr>
+        <div class="flex flex-wrap gap-4">
+          <div class="md:w-5/6">
+            <EpFormGroup>
+              <template #label>
+                <h3>{{ $t('keskeinen-sisalto') }}</h3>
+              </template>
+              <EpContent
+                v-if="isEditing || !isEditing && data.keskeinenSisalto"
+                v-model="data.keskeinenSisalto"
+                layout="normal"
+                :is-editable="isEditing"
+                :kuva-handler="kuvaHandler"
+              />
+              <EpAlert
+                v-if="!isEditing && !data.keskeinenSisalto"
+                :text="$t('ei-sisaltoa')"
+              />
+            </EpFormGroup>
+          </div>
         </div>
-      </div>
-      <hr>
-      <div class="flex flex-wrap gap-4">
-        <div class="md:w-5/6">
-          <EpFormGroup>
-            <template #label>
-              <h3>{{ $t('arviointi') }}</h3>
-            </template>
-            <EpContent
-              v-if="isEditing || !isEditing && data.arvioinninKuvaus"
-              v-model="data.arvioinninKuvaus"
-              layout="normal"
-              :is-editable="isEditing"
-              :kuva-handler="kuvaHandler"
-            />
-            <EpAlert
-              v-if="!isEditing && !data.arvioinninKuvaus"
-              :text="$t('ei-sisaltoa')"
-            />
-          </EpFormGroup>
+        <hr>
+        <div class="flex flex-wrap gap-4">
+          <div class="md:w-5/6">
+            <EpFormGroup>
+              <template #label>
+                <h3>{{ $t('arviointi') }}</h3>
+              </template>
+              <EpContent
+                v-if="isEditing || !isEditing && data.arvioinninKuvaus"
+                v-model="data.arvioinninKuvaus"
+                layout="normal"
+                :is-editable="isEditing"
+                :kuva-handler="kuvaHandler"
+              />
+              <EpAlert
+                v-if="!isEditing && !data.arvioinninKuvaus"
+                :text="$t('ei-sisaltoa')"
+              />
+            </EpFormGroup>
+          </div>
         </div>
-      </div>
+      </template>
     </template>
   </EpEditointi>
 </template>

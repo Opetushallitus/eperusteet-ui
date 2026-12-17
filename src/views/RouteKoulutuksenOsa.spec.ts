@@ -112,6 +112,21 @@ describe('RouteKoulutuksenOsa laaja-alainen osaaminen', () => {
     expect(tuva.text()).toContain('laaja-alainen-osaaminen');
   });
 
+  it.each([false, true])('hides central content and assessment for TELMA and shows them for TUVA (isEditing: %s)', async (editing) => {
+    isEditing.value = editing;
+    data.koulutusOsanKoulutustyyppi = 'tutkintokoulutukseenvalmentava';
+    const telma = await render();
+    const telmaHeadings = telma.findAll('h3').map(heading => heading.text());
+    expect(telmaHeadings).not.toContain('keskeinen-sisalto');
+    expect(telmaHeadings).not.toContain('arviointi');
+
+    koulutustyyppi.value = Koulutustyyppi.tutkintoonvalmentava;
+    const tuva = await render();
+    const tuvaHeadings = tuva.findAll('h3').map(heading => heading.text());
+    expect(tuvaHeadings).toContain('keskeinen-sisalto');
+    expect(tuvaHeadings).toContain('arviointi');
+  });
+
   it('allows selecting and displaying TELMA only for a TELMA peruste', async () => {
     isEditing.value = true;
     const wrapper = await render();
