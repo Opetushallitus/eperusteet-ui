@@ -177,10 +177,9 @@
           </h3>
           <div class="mb-4">
             <EpTelmaTavoitteet
-              v-if="isEditing && koulutustyyppi === Koulutustyyppi.telmavalmentava"
-              :tavoitteet="data.tavoitteet"
+              v-if="isEditing && onTelma"
               :tavoiteryhmat="data.tavoiteryhmat"
-              @update="(tavoitteet, tavoiteryhmat) => { data.tavoitteet = tavoitteet; data.tavoiteryhmat = tavoiteryhmat; }"
+              @update="data.tavoiteryhmat = $event"
             />
             <template v-else-if="isEditing">
               <h4 class="mb-2 font-semibold">
@@ -230,7 +229,7 @@
               </EpButton>
             </template>
             <template v-else>
-              <template v-if="data.tavoitteet.length > 0">
+              <template v-if="!onTelma && data.tavoitteet.length > 0">
                 <h4 class="mb-2 font-semibold">
                   {{ $t('opiskelija') }}
                 </h4>
@@ -245,7 +244,7 @@
               </template>
               <EpKoulutuksenOsaTavoiteryhmat :tavoiteryhmat="data.tavoiteryhmat" />
               <p
-                v-if="data.tavoitteet.length === 0 && data.tavoiteryhmat.length === 0"
+                v-if="data.tavoiteryhmat.length === 0 && (onTelma || data.tavoitteet.length === 0)"
                 class="font-italic"
               >
                 {{ $t('ei-asetettu') }}
@@ -496,6 +495,7 @@ watch(versionumero, async () => {
   await fetch();
 });
 const koulutustyyppi = computed(() => props.perusteStore.peruste.value?.koulutustyyppi);
+const onTelma = computed(() => koulutustyyppi.value === Koulutustyyppi.telmavalmentava);
 
 function naytaLaajaAlainenOsaaminen(data: any, isEditing: boolean) {
   return isEditing

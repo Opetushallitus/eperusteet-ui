@@ -1,52 +1,20 @@
 <template>
-  <fieldset class="mb-4">
-    <legend class="font-bold mb-2">
-      {{ $t('tavoitteiden-listatyyppi') }}
-    </legend>
-    <EpRadio
-      v-model="listatyyppi"
-      name="tavoitteiden-listatyyppi"
-      value="yksinkertainen"
-      :disabled="onOtsikoita"
-    >
-      {{ $t('tavoitteiden-yksinkertainen-lista') }}
-    </EpRadio>
-    <EpRadio
-      v-model="listatyyppi"
-      name="tavoitteiden-listatyyppi"
-      value="valiotsikot"
-    >
-      {{ $t('tavoitteiden-lista-valiotsikoilla') }}
-    </EpRadio>
-    <p
-      v-if="onOtsikoita"
-      class="text-sm"
-    >
-      {{ $t('poista-valiotsikot-vaihtaaksesi-listatyyppia') }}
-    </p>
-  </fieldset>
-  <h4
-    v-if="listatyyppi === 'yksinkertainen'"
-    class="mb-2 font-semibold"
-  >
-    {{ $t('opiskelija') }}
-  </h4>
   <VueDraggable
     v-model="rivit"
     v-bind="dragOptions"
     tag="div"
   >
     <div
-      v-for="rivi in rivit"
+      v-for="(rivi, index) in rivit"
       :key="rivi.key"
       class="flex flex-wrap gap-4 pb-2"
       :class="{
         'valiotsikko-rivi': rivi.type === 'otsikko',
-        'tavoite-rivi': rivi.type === 'tavoite' && listatyyppi === 'valiotsikot',
+        'tavoite-rivi': rivi.type === 'tavoite',
       }"
     >
       <span
-        v-if="rivi.type === 'tavoite' && listatyyppi === 'valiotsikot'"
+        v-if="rivi.type === 'tavoite'"
         aria-hidden="true"
         class="tavoite-merkki"
       >&bull;</span>
@@ -76,6 +44,7 @@
         <button
           type="button"
           class="default-icon clickable mt-1"
+          :disabled="index === 0 && rivit[1]?.type === 'tavoite'"
           :aria-label="$t(rivi.type === 'otsikko' ? 'poista-valiotsikko' : 'poista-tavoite')"
           @click="poistaRivi(rivi)"
         >
@@ -90,79 +59,71 @@
     <EpButton
       variant="outline"
       icon="add"
-      @click="lisaaTavoite"
-    >
-      {{ $t('lisaa-tavoite') }}
-    </EpButton>
-    <EpButton
-      v-if="listatyyppi === 'valiotsikot'"
-      variant="outline"
-      icon="add"
       @click="lisaaOtsikko"
     >
       {{ $t('lisaa-valiotsikko') }}
+    </EpButton>
+    <EpButton
+      variant="outline"
+      icon="add"
+      :disabled="rivit.length === 0"
+      @click="lisaaTavoite"
+    >
+      {{ $t('lisaa-tavoite') }}
     </EpButton>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { VueDraggable } from 'vue-draggable-plus';
+import { VueDraggable, type MoveEvent } from 'vue-draggable-plus';
 import type { KoulutuksenOsaDto } from '@shared/api/eperusteet';
 import EpInput from '@shared/components/forms/EpInput.vue';
 import EpButton from '@shared/components/EpButton/EpButton.vue';
 import EpMaterialIcon from '@shared/components/EpMaterialIcon/EpMaterialIcon.vue';
-import EpRadio from '@shared/components/forms/EpRadio.vue';
 
-type Tavoite = NonNullable<NonNullable<KoulutuksenOsaDto['tavoitteet']>[number]>;
 type Ryhma = NonNullable<NonNullable<KoulutuksenOsaDto['tavoiteryhmat']>[number]>;
+type Tavoite = NonNullable<Ryhma['tavoitteet']>[number];
 type Rivi = { key: number; type: 'tavoite'; tavoite: Tavoite }
   | { key: number; type: 'otsikko'; ryhma: Ryhma };
 
 const props = defineProps<{
-  tavoitteet: Tavoite[];
   tavoiteryhmat: Ryhma[];
 }>();
 const emit = defineEmits<{
-  update: [tavoitteet: Tavoite[], tavoiteryhmat: Ryhma[]];
+  update: [tavoiteryhmat: Ryhma[]];
 }>();
 
 let nextKey = 0;
 const tavoiteRivi = (tavoite: Tavoite): Rivi => ({ key: nextKey++, type: 'tavoite', tavoite });
 const otsikkoRivi = (ryhma: Ryhma): Rivi => ({ key: nextKey++, type: 'otsikko', ryhma });
-const state = ref<Rivi[]>([
-  ...props.tavoitteet.map(tavoiteRivi),
-  ...props.tavoiteryhmat.flatMap(ryhma => [
-    otsikkoRivi(ryhma),
-    ...(ryhma.tavoitteet || []).map(tavoiteRivi),
-  ]),
-]);
-const listatyyppi = ref(props.tavoiteryhmat.length > 0 ? 'valiotsikot' : 'yksinkertainen');
-const onOtsikoita = computed(() => state.value.some(rivi => rivi.type === 'otsikko'));
+const state = ref<Rivi[]>(props.tavoiteryhmat.flatMap(ryhma => [
+  otsikkoRivi(ryhma),
+  ...(ryhma.tavoitteet || []).map(tavoiteRivi),
+]));
 
 const dragOptions = {
   animation: 300,
   handle: '.order-handle',
   ghostClass: 'dragged',
+  onMove({ from, dragged, related, willInsertAfter }: MoveEvent) {
+    const ensimmainen = from.firstElementChild === dragged ? dragged.nextElementSibling : from.firstElementChild;
+    const uusiEnsimmainen = related === ensimmainen && !willInsertAfter ? dragged : ensimmainen;
+    return !uusiEnsimmainen?.classList.contains('tavoite-rivi');
+  },
 };
 
 function tallennaRivit() {
-  const tavoitteet: Tavoite[] = [];
-  const ryhmat: Ryhma[] = [];
-  let nykyinen: Ryhma | undefined;
+  const ryhmat: (Ryhma & { tavoitteet: Tavoite[] })[] = [];
   for (const rivi of state.value) {
     if (rivi.type === 'otsikko') {
-      nykyinen = { ...rivi.ryhma, tavoitteet: [] };
-      ryhmat.push(nykyinen);
-    }
-    else if (nykyinen) {
-      nykyinen.tavoitteet!.push(rivi.tavoite);
+      ryhmat.push({ ...rivi.ryhma, tavoitteet: [] });
     }
     else {
-      tavoitteet.push(rivi.tavoite);
+      ryhmat[ryhmat.length - 1].tavoitteet.push(rivi.tavoite);
     }
   }
-  emit('update', tavoitteet, ryhmat);
+  emit('update', ryhmat);
 }
 
 const rivit = computed({

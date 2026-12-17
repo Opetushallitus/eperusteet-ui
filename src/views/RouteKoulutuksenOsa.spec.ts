@@ -147,7 +147,7 @@ describe('RouteKoulutuksenOsa laaja-alainen osaaminen', () => {
     expect(tuva.find('button[data-value="tutkintokoulutukseenvalmentava"]').exists()).toBe(true);
   });
 
-  it('uses the selectable editor only for TELMA and keeps TUVA objectives flat', async () => {
+  it('uses the grouped objectives editor only for TELMA and keeps TUVA objectives flat', async () => {
     data.tavoiteryhmat = [
       {
         otsikko: { fi: 'Yhteiskuntataidot' },
@@ -168,8 +168,12 @@ describe('RouteKoulutuksenOsa laaja-alainen osaaminen', () => {
     });
     isEditing.value = true;
     await telma.vm.$nextTick();
-    expect(telma.findComponent({ name: 'EpTelmaTavoitteet' }).exists()).toBe(true);
+    const editor = telma.getComponent({ name: 'EpTelmaTavoitteet' });
+    expect(editor.props('tavoiteryhmat')).toEqual(data.tavoiteryhmat);
     expect(telma.text()).not.toContain('opiskelija');
+    const uudetRyhmat = [{ otsikko: { fi: 'Uusi väliotsikko' }, tavoitteet: [{ fi: 'Uusi tavoite' }] }];
+    editor.vm.$emit('update', uudetRyhmat);
+    expect(data.tavoiteryhmat).toEqual(uudetRyhmat);
 
     koulutustyyppi.value = Koulutustyyppi.tutkintoonvalmentava;
     data.tavoitteet = [{ fi: 'TUVA tavoite' }];
@@ -186,8 +190,14 @@ describe('RouteKoulutuksenOsa laaja-alainen osaaminen', () => {
     expect(tuva.find('ep-button-stub[icon="add"]').exists()).toBe(true);
   });
 
-  it.each([Koulutustyyppi.telmavalmentava, Koulutustyyppi.tutkintoonvalmentava])('shows the heading above a nonempty flat list in view mode (%s)', async (type) => {
-    koulutustyyppi.value = type;
+  it('shows TELMA objectives as unset when there are no objective groups', async () => {
+    const wrapper = await render();
+    expect(wrapper.find('h4').exists()).toBe(false);
+    expect(wrapper.get('h3 + div p').text()).toBe('ei-asetettu');
+  });
+
+  it('shows the heading above a nonempty TUVA objective list in view mode', async () => {
+    koulutustyyppi.value = Koulutustyyppi.tutkintoonvalmentava;
     const wrapper = await render();
     expect(wrapper.find('h4').exists()).toBe(false);
     expect(wrapper.get('h3 + div p').text()).toBe('ei-asetettu');
