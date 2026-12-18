@@ -184,8 +184,7 @@
             </h4>
             <EpTelmaTavoitteet
               v-if="isEditing && onTelma"
-              :tavoiteryhmat="data.tavoiteryhmat"
-              @update="data.tavoiteryhmat = $event"
+              v-model="data.tavoiteryhmat"
             />
             <template v-else-if="isEditing">
               <VueDraggable

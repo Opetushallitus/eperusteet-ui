@@ -169,10 +169,10 @@ describe('RouteKoulutuksenOsa laaja-alainen osaaminen', () => {
     isEditing.value = true;
     await telma.vm.$nextTick();
     const editor = telma.getComponent({ name: 'EpTelmaTavoitteet' });
-    expect(editor.props('tavoiteryhmat')).toEqual(data.tavoiteryhmat);
+    expect(editor.props('modelValue')).toEqual(data.tavoiteryhmat);
     expect(telma.text()).not.toContain('opiskelija');
     const uudetRyhmat = [{ otsikko: { fi: 'Uusi väliotsikko' }, tavoitteet: [{ fi: 'Uusi tavoite' }] }];
-    editor.vm.$emit('update', uudetRyhmat);
+    editor.vm.$emit('update:modelValue', uudetRyhmat);
     expect(data.tavoiteryhmat).toEqual(uudetRyhmat);
 
     koulutustyyppi.value = Koulutustyyppi.tutkintoonvalmentava;

@@ -87,17 +87,12 @@ type Tavoite = NonNullable<Ryhma['tavoitteet']>[number];
 type Rivi = { key: number; type: 'tavoite'; tavoite: Tavoite }
   | { key: number; type: 'otsikko'; ryhma: Ryhma };
 
-const props = defineProps<{
-  tavoiteryhmat: Ryhma[];
-}>();
-const emit = defineEmits<{
-  update: [tavoiteryhmat: Ryhma[]];
-}>();
+const tavoiteryhmat = defineModel<Ryhma[]>({ required: true });
 
 let nextKey = 0;
 const tavoiteRivi = (tavoite: Tavoite): Rivi => ({ key: nextKey++, type: 'tavoite', tavoite });
 const otsikkoRivi = (ryhma: Ryhma): Rivi => ({ key: nextKey++, type: 'otsikko', ryhma });
-const state = ref<Rivi[]>(props.tavoiteryhmat.flatMap(ryhma => [
+const state = ref<Rivi[]>(tavoiteryhmat.value.flatMap(ryhma => [
   otsikkoRivi(ryhma),
   ...(ryhma.tavoitteet || []).map(tavoiteRivi),
 ]));
@@ -123,7 +118,7 @@ function tallennaRivit() {
       ryhmat[ryhmat.length - 1].tavoitteet.push(rivi.tavoite);
     }
   }
-  emit('update', ryhmat);
+  tavoiteryhmat.value = ryhmat;
 }
 
 const rivit = computed({

@@ -5,7 +5,7 @@ import EpTelmaTavoitteet from './EpTelmaTavoitteet.vue';
 
 function render(tavoiteryhmat: NonNullable<KoulutuksenOsaDto['tavoiteryhmat']> = []) {
   return mount(EpTelmaTavoitteet, {
-    props: { tavoiteryhmat },
+    props: { modelValue: tavoiteryhmat },
     global: {
       ...globalStubs,
       stubs: {
@@ -39,13 +39,13 @@ describe('TELMA objectives editor', () => {
     expect(addObjective.attributes('disabled')).toBeUndefined();
     await addObjective.trigger('click');
     await wrapper.get('input[aria-label="tavoite-otsikko"]').setValue('Tavoite');
-    expect(wrapper.emitted('update')!.at(-1)).toEqual([
+    expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([
       [{ otsikko: { fi: 'Otsikko' }, tavoitteet: [{ fi: 'Tavoite' }] }],
     ]);
 
     await wrapper.get('button[aria-label="poista-tavoite"]').trigger('click');
     await wrapper.get('button[aria-label="poista-valiotsikko"]').trigger('click');
-    expect(wrapper.emitted('update')!.at(-1)).toEqual([[]]);
+    expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([[]]);
     expect(addObjective.attributes('disabled')).toBeDefined();
   });
 
@@ -74,7 +74,7 @@ describe('TELMA objectives editor', () => {
     const draggable = wrapper.findComponent({ name: 'VueDraggable' });
     const rows = draggable.props('modelValue');
     await draggable.vm.$emit('update:modelValue', [rows[0], rows[2], rows[1], rows[3]]);
-    expect(wrapper.emitted('update')!.at(-1)).toEqual([
+    expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([
       [
         { id: 10, otsikko: { fi: 'A' }, tavoitteet: [] },
         { id: 20, otsikko: { fi: 'B' }, tavoitteet: [{ fi: 'Yksi' }, { fi: 'Kaksi' }] },
@@ -82,7 +82,7 @@ describe('TELMA objectives editor', () => {
     ]);
 
     await wrapper.findAll('button[aria-label="poista-valiotsikko"]')[1].trigger('click');
-    expect(wrapper.emitted('update')!.at(-1)).toEqual([
+    expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([
       [{ id: 10, otsikko: { fi: 'A' }, tavoitteet: [{ fi: 'Yksi' }, { fi: 'Kaksi' }] }],
     ]);
     expect(wrapper.get('button[aria-label="poista-valiotsikko"]').attributes('disabled')).toBeDefined();
