@@ -176,15 +176,18 @@
             {{ $t(koulutuksenOsaTavoitteetOtsikko(koulutustyyppi)) }}
           </h3>
           <div class="mb-4">
+            <h4
+              v-if="!onTelma && (isEditing || data.tavoitteet.length > 0)"
+              class="mb-2 font-semibold"
+            >
+              {{ $t('opiskelija') }}
+            </h4>
             <EpTelmaTavoitteet
               v-if="isEditing && onTelma"
               :tavoiteryhmat="data.tavoiteryhmat"
               @update="data.tavoiteryhmat = $event"
             />
             <template v-else-if="isEditing">
-              <h4 class="mb-2 font-semibold">
-                {{ $t('opiskelija') }}
-              </h4>
               <VueDraggable
                 v-bind="tavoitteetOptions"
                 v-model="data.tavoitteet"
@@ -229,22 +232,17 @@
               </EpButton>
             </template>
             <template v-else>
-              <template v-if="!onTelma && data.tavoitteet.length > 0">
-                <h4 class="mb-2 font-semibold">
-                  {{ $t('opiskelija') }}
-                </h4>
-                <ul>
-                  <li
-                    v-for="tavoite in data.tavoitteet"
-                    :key="tavoite.id"
-                  >
-                    {{ $kaanna(tavoite) }}
-                  </li>
-                </ul>
-              </template>
+              <ul v-if="!onTelma && data.tavoitteet.length > 0">
+                <li
+                  v-for="tavoite in data.tavoitteet"
+                  :key="tavoite.id"
+                >
+                  {{ $kaanna(tavoite) }}
+                </li>
+              </ul>
               <EpKoulutuksenOsaTavoiteryhmat :tavoiteryhmat="data.tavoiteryhmat" />
               <p
-                v-if="data.tavoiteryhmat.length === 0 && (onTelma || data.tavoitteet.length === 0)"
+                v-if="!data.tavoiteryhmat?.length && data.tavoitteet.length === 0"
                 class="font-italic"
               >
                 {{ $t('ei-asetettu') }}
