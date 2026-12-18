@@ -175,12 +175,16 @@
           <h3 class="mb-4">
             {{ $t(koulutuksenOsaTavoitteetOtsikko(koulutustyyppi)) }}
           </h3>
-          <EpFormGroup :label="$t('opiskelija')">
+          <div class="mb-4">
+            <h4
+              v-if="!onTelma && (isEditing || data.tavoitteet.length > 0)"
+              class="mb-2 font-semibold"
+            >
+              {{ $t('opiskelija') }}
+            </h4>
             <EpTelmaTavoitteet
-              v-if="isEditing && koulutustyyppi === Koulutustyyppi.telmavalmentava"
-              :tavoitteet="data.tavoitteet"
-              :tavoiteryhmat="data.tavoiteryhmat"
-              @update="(tavoitteet, tavoiteryhmat) => { data.tavoitteet = tavoitteet; data.tavoiteryhmat = tavoiteryhmat; }"
+              v-if="isEditing && onTelma"
+              v-model="data.tavoiteryhmat"
             />
             <template v-else-if="isEditing">
               <VueDraggable
@@ -227,7 +231,7 @@
               </EpButton>
             </template>
             <template v-else>
-              <ul v-if="data.tavoitteet.length > 0">
+              <ul v-if="!onTelma && data.tavoitteet.length > 0">
                 <li
                   v-for="tavoite in data.tavoitteet"
                   :key="tavoite.id"
@@ -237,13 +241,13 @@
               </ul>
               <EpKoulutuksenOsaTavoiteryhmat :tavoiteryhmat="data.tavoiteryhmat" />
               <p
-                v-if="data.tavoitteet.length === 0 && data.tavoiteryhmat.length === 0"
+                v-if="!data.tavoiteryhmat?.length && data.tavoitteet.length === 0"
                 class="font-italic"
               >
                 {{ $t('ei-asetettu') }}
               </p>
             </template>
-          </EpFormGroup>
+          </div>
         </div>
       </div>
       <template v-if="naytaLaajaAlainenOsaaminen(data, isEditing)">
@@ -269,48 +273,50 @@
           </div>
         </div>
       </template>
-      <hr>
-      <div class="flex flex-wrap gap-4">
-        <div class="md:w-5/6">
-          <EpFormGroup>
-            <template #label>
-              <h3>{{ $t('keskeinen-sisalto') }}</h3>
-            </template>
-            <EpContent
-              v-if="isEditing || !isEditing && data.keskeinenSisalto"
-              v-model="data.keskeinenSisalto"
-              layout="normal"
-              :is-editable="isEditing"
-              :kuva-handler="kuvaHandler"
-            />
-            <EpAlert
-              v-if="!isEditing && !data.keskeinenSisalto"
-              :text="$t('ei-sisaltoa')"
-            />
-          </EpFormGroup>
+      <template v-if="koulutustyyppi !== Koulutustyyppi.telmavalmentava">
+        <hr>
+        <div class="flex flex-wrap gap-4">
+          <div class="md:w-5/6">
+            <EpFormGroup>
+              <template #label>
+                <h3>{{ $t('keskeinen-sisalto') }}</h3>
+              </template>
+              <EpContent
+                v-if="isEditing || !isEditing && data.keskeinenSisalto"
+                v-model="data.keskeinenSisalto"
+                layout="normal"
+                :is-editable="isEditing"
+                :kuva-handler="kuvaHandler"
+              />
+              <EpAlert
+                v-if="!isEditing && !data.keskeinenSisalto"
+                :text="$t('ei-sisaltoa')"
+              />
+            </EpFormGroup>
+          </div>
         </div>
-      </div>
-      <hr>
-      <div class="flex flex-wrap gap-4">
-        <div class="md:w-5/6">
-          <EpFormGroup>
-            <template #label>
-              <h3>{{ $t('arviointi') }}</h3>
-            </template>
-            <EpContent
-              v-if="isEditing || !isEditing && data.arvioinninKuvaus"
-              v-model="data.arvioinninKuvaus"
-              layout="normal"
-              :is-editable="isEditing"
-              :kuva-handler="kuvaHandler"
-            />
-            <EpAlert
-              v-if="!isEditing && !data.arvioinninKuvaus"
-              :text="$t('ei-sisaltoa')"
-            />
-          </EpFormGroup>
+        <hr>
+        <div class="flex flex-wrap gap-4">
+          <div class="md:w-5/6">
+            <EpFormGroup>
+              <template #label>
+                <h3>{{ $t('arviointi') }}</h3>
+              </template>
+              <EpContent
+                v-if="isEditing || !isEditing && data.arvioinninKuvaus"
+                v-model="data.arvioinninKuvaus"
+                layout="normal"
+                :is-editable="isEditing"
+                :kuva-handler="kuvaHandler"
+              />
+              <EpAlert
+                v-if="!isEditing && !data.arvioinninKuvaus"
+                :text="$t('ei-sisaltoa')"
+              />
+            </EpFormGroup>
+          </div>
         </div>
-      </div>
+      </template>
     </template>
   </EpEditointi>
 </template>
@@ -486,6 +492,7 @@ watch(versionumero, async () => {
   await fetch();
 });
 const koulutustyyppi = computed(() => props.perusteStore.peruste.value?.koulutustyyppi);
+const onTelma = computed(() => koulutustyyppi.value === Koulutustyyppi.telmavalmentava);
 
 function naytaLaajaAlainenOsaaminen(data: any, isEditing: boolean) {
   return isEditing

@@ -3,19 +3,16 @@ import type { KoulutuksenOsaDto } from '@shared/api/eperusteet';
 import { globalStubs } from '@shared/utils/__tests__/stubs';
 import EpTelmaTavoitteet from './EpTelmaTavoitteet.vue';
 
-function render(
-  tavoitteet: NonNullable<KoulutuksenOsaDto['tavoitteet']> = [],
-  tavoiteryhmat: NonNullable<KoulutuksenOsaDto['tavoiteryhmat']> = [],
-) {
+function render(tavoiteryhmat: NonNullable<KoulutuksenOsaDto['tavoiteryhmat']> = []) {
   return mount(EpTelmaTavoitteet, {
-    props: { tavoitteet, tavoiteryhmat },
+    props: { modelValue: tavoiteryhmat },
     global: {
       ...globalStubs,
       stubs: {
         ...globalStubs.stubs,
         VueDraggable: {
           name: 'VueDraggable',
-          props: ['modelValue'],
+          props: ['modelValue', 'onMove'],
           emits: ['update:modelValue'],
           template: '<div><slot /></div>',
         },
@@ -31,43 +28,53 @@ function render(
 }
 
 describe('TELMA objectives editor', () => {
-  it('adds ordinary objectives without requiring a subtitle and creates optional subtitles', async () => {
+  it('requires a subtitle before adding an objective', async () => {
     const wrapper = render();
-    expect(wrapper.find<HTMLInputElement>('input[value="yksinkertainen"]').element.checked).toBe(true);
-    expect(wrapper.text()).not.toContain('lisaa-valiotsikko');
-    await wrapper.findAll('button').find(button => button.text() === 'lisaa-tavoite')!.trigger('click');
-    await wrapper.find('input[aria-label="tavoite-otsikko"]').setValue('Tavoite 1');
-    expect(wrapper.find('.tavoite-merkki').exists()).toBe(false);
-    await wrapper.find('input[value="valiotsikot"]').setValue();
-    await wrapper.findAll('button').find(button => button.text() === 'lisaa-valiotsikko')!.trigger('click');
-    await wrapper.find('input[aria-label="tavoitteen-valiotsikko"]').setValue('Otsikko');
-    await wrapper.findAll('button').find(button => button.text() === 'lisaa-tavoite')!.trigger('click');
-    await wrapper.findAll('input[aria-label="tavoite-otsikko"]')[1].setValue('Tavoite 2');
-    expect(wrapper.findAll('.tavoite-merkki')).toHaveLength(2);
-    expect(wrapper.find('.valiotsikko-rivi').text()).toContain('tavoitteen-valiotsikko');
+    const addObjective = wrapper.findAll('button').find(button => button.text() === 'lisaa-tavoite')!;
+    expect(addObjective.attributes('disabled')).toBeDefined();
+    expect(wrapper.find('input[type="radio"]').exists()).toBe(false);
 
-    expect(wrapper.emitted('update')!.at(-1)).toEqual([
-      [{ fi: 'Tavoite 1' }],
-      [{ otsikko: { fi: 'Otsikko' }, tavoitteet: [{ fi: 'Tavoite 2' }] }],
+    await wrapper.findAll('button').find(button => button.text() === 'lisaa-valiotsikko')!.trigger('click');
+    await wrapper.get('input[aria-label="tavoitteen-valiotsikko"]').setValue('Otsikko');
+    expect(addObjective.attributes('disabled')).toBeUndefined();
+    await addObjective.trigger('click');
+    await wrapper.get('input[aria-label="tavoite-otsikko"]').setValue('Tavoite');
+    expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([
+      [{ otsikko: { fi: 'Otsikko' }, tavoitteet: [{ fi: 'Tavoite' }] }],
     ]);
-    expect(wrapper.find('input[value="yksinkertainen"]').attributes('disabled')).toBeDefined();
+
+    await wrapper.get('button[aria-label="poista-tavoite"]').trigger('click');
+    await wrapper.get('button[aria-label="poista-valiotsikko"]').trigger('click');
+    expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([[]]);
+    expect(addObjective.attributes('disabled')).toBeDefined();
+  });
+
+  it('rejects drag positions that would leave an objective before the first subtitle', () => {
+    const wrapper = render([
+      { otsikko: { fi: 'A' }, tavoitteet: [{ fi: 'Yksi' }] },
+      { otsikko: { fi: 'B' }, tavoitteet: [{ fi: 'Kaksi' }] },
+    ]);
+    const draggable = wrapper.getComponent({ name: 'VueDraggable' });
+    const onMove = draggable.props('onMove');
+    const [ensimmainen, toinen] = wrapper.findAll('.valiotsikko-rivi').map(rivi => rivi.element);
+    const [tavoite] = wrapper.findAll('.tavoite-rivi').map(rivi => rivi.element);
+    const from = draggable.element;
+
+    expect(onMove({ from, dragged: tavoite, related: ensimmainen, willInsertAfter: false })).toBe(false);
+    expect(onMove({ from, dragged: tavoite, related: ensimmainen, willInsertAfter: true })).toBe(true);
+    expect(onMove({ from, dragged: ensimmainen, related: tavoite, willInsertAfter: true })).toBe(false);
+    expect(onMove({ from, dragged: toinen, related: ensimmainen, willInsertAfter: false })).toBe(true);
   });
 
   it('reorders subtitles between objectives and removes a subtitle without deleting objectives', async () => {
-    const wrapper = render(
-      [{ fi: 'Alku' }],
-      [
-        { id: 10, otsikko: { fi: 'A' }, tavoitteet: [{ fi: 'Yksi' }] },
-        { id: 20, otsikko: { fi: 'B' }, tavoitteet: [{ fi: 'Kaksi' }] },
-      ],
-    );
-    expect(wrapper.find<HTMLInputElement>('input[value="valiotsikot"]').element.checked).toBe(true);
-    expect(wrapper.find('input[value="yksinkertainen"]').attributes('disabled')).toBeDefined();
+    const wrapper = render([
+      { id: 10, otsikko: { fi: 'A' }, tavoitteet: [{ fi: 'Yksi' }] },
+      { id: 20, otsikko: { fi: 'B' }, tavoitteet: [{ fi: 'Kaksi' }] },
+    ]);
     const draggable = wrapper.findComponent({ name: 'VueDraggable' });
     const rows = draggable.props('modelValue');
-    await draggable.vm.$emit('update:modelValue', [rows[0], rows[1], rows[3], rows[2], rows[4]]);
-    expect(wrapper.emitted('update')!.at(-1)).toEqual([
-      [{ fi: 'Alku' }],
+    await draggable.vm.$emit('update:modelValue', [rows[0], rows[2], rows[1], rows[3]]);
+    expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([
       [
         { id: 10, otsikko: { fi: 'A' }, tavoitteet: [] },
         { id: 20, otsikko: { fi: 'B' }, tavoitteet: [{ fi: 'Yksi' }, { fi: 'Kaksi' }] },
@@ -75,18 +82,10 @@ describe('TELMA objectives editor', () => {
     ]);
 
     await wrapper.findAll('button[aria-label="poista-valiotsikko"]')[1].trigger('click');
-    expect(wrapper.emitted('update')!.at(-1)).toEqual([
-      [{ fi: 'Alku' }],
+    expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([
       [{ id: 10, otsikko: { fi: 'A' }, tavoitteet: [{ fi: 'Yksi' }, { fi: 'Kaksi' }] }],
     ]);
-    await wrapper.find('button[aria-label="poista-valiotsikko"]').trigger('click');
-    expect(wrapper.emitted('update')!.at(-1)).toEqual([
-      [{ fi: 'Alku' }, { fi: 'Yksi' }, { fi: 'Kaksi' }],
-      [],
-    ]);
-    expect(wrapper.find('input[value="yksinkertainen"]').attributes('disabled')).toBeUndefined();
-    await wrapper.find('input[value="yksinkertainen"]').setValue();
-    expect(wrapper.text()).not.toContain('lisaa-valiotsikko');
-    expect(wrapper.findAll('input[aria-label="tavoite-otsikko"]')).toHaveLength(3);
+    expect(wrapper.get('button[aria-label="poista-valiotsikko"]').attributes('disabled')).toBeDefined();
+    expect(wrapper.findAll('input[aria-label="tavoite-otsikko"]')).toHaveLength(2);
   });
 });
