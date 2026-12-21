@@ -127,24 +127,23 @@ describe('RouteKoulutuksenOsa laaja-alainen osaaminen', () => {
     expect(tuvaHeadings).toContain('arviointi');
   });
 
-  it('allows selecting and displaying TELMA only for a TELMA peruste', async () => {
-    isEditing.value = true;
+  it.each([false, true])('hides the TELMA education type field (isEditing: %s)', async (editing) => {
+    isEditing.value = editing;
+    data.koulutusOsanKoulutustyyppi = 'telma';
     const wrapper = await render();
-    const telma = wrapper.find('button[data-value="telma"]');
-    expect(telma.exists()).toBe(true);
-    expect(telma.text()).toBe('koulutustyyppi_32');
+    expect(wrapper.findAll('span').map(label => label.text())).not.toContain('koulutustyyppi');
+    expect(wrapper.find('button[data-value="telma"]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('koulutustyyppi_32');
+  });
 
-    await telma.trigger('click');
-    expect(data.koulutusOsanKoulutustyyppi).toBe('telma');
-    isEditing.value = false;
-    await wrapper.vm.$nextTick();
-    expect(wrapper.text()).toContain('koulutustyyppi_32');
-
+  it('keeps the education type options for TUVA', async () => {
     koulutustyyppi.value = Koulutustyyppi.tutkintoonvalmentava;
     isEditing.value = true;
     const tuva = await render();
     expect(tuva.find('button[data-value="telma"]').exists()).toBe(false);
-    expect(tuva.find('button[data-value="tutkintokoulutukseenvalmentava"]').exists()).toBe(true);
+    const valinta = tuva.get('button[data-value="tutkintokoulutukseenvalmentava"]');
+    await valinta.trigger('click');
+    expect(data.koulutusOsanKoulutustyyppi).toBe('tutkintokoulutukseenvalmentava');
   });
 
   it('uses the grouped objectives editor only for TELMA and keeps TUVA objectives flat', async () => {

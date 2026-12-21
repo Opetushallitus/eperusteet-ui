@@ -10,7 +10,10 @@
       </h2>
     </template>
     <template #default="{ data, isEditing, validation }">
-      <div class="flex flex-wrap gap-4 mb-4">
+      <div
+        v-if="!onTelma"
+        class="flex flex-wrap gap-4 mb-4"
+      >
         <div class="w-full">
           <EpFormGroup
             :label="$t('koulutustyyppi')"
@@ -32,11 +35,11 @@
                 name="koulutustyyppi"
                 :validation="validation.koulutusOsanKoulutustyyppi"
               >
-                {{ $t(koulutustyyppiLabel(type)) }}
+                {{ $t(type) }}
               </EpRadio>
             </template>
             <template v-else>
-              {{ $t(koulutustyyppiLabel(data.koulutusOsanKoulutustyyppi)) }}
+              {{ $t(data.koulutusOsanKoulutustyyppi) }}
             </template>
             <p
               v-if="!isEditing && !data.koulutusOsanKoulutustyyppi"
@@ -374,17 +377,12 @@ const koulutuksenosaId = computed(() => {
 
 const kuvaHandler = inject('kuvaHandler');
 
-const telmaKoulutusOsanKoulutustyyppi = _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.TELMA);
-
-const koulutusOsanKoulutustyypit = computed((): string[] => {
-  return [
-    _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.TUTKINTOKOULUTUKSEENVALMENTAVA),
-    ...(koulutustyyppi.value === Koulutustyyppi.telmavalmentava ? [telmaKoulutusOsanKoulutustyyppi] : []),
-    _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.PERUSOPETUS),
-    _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.LUKIOKOULUTUS),
-    _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.AMMATILLINENKOULUTUS),
-  ];
-});
+const koulutusOsanKoulutustyypit = [
+  _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.TUTKINTOKOULUTUKSEENVALMENTAVA),
+  _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.PERUSOPETUS),
+  _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.LUKIOKOULUTUS),
+  _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.AMMATILLINENKOULUTUS),
+];
 
 const koulutusOsanTyypit = computed((): string[] => {
   return [
@@ -498,10 +496,6 @@ function naytaLaajaAlainenOsaaminen(data: any, isEditing: boolean) {
   return isEditing
     || koulutustyyppi.value !== Koulutustyyppi.telmavalmentava
     || (data.laajaAlaisenOsaamisenKuvaus && hasHtmlContent($kaanna(data.laajaAlaisenOsaamisenKuvaus, false, false)));
-}
-
-function koulutustyyppiLabel(type: string) {
-  return type === telmaKoulutusOsanKoulutustyyppi ? Koulutustyyppi.telmavalmentava : type;
 }
 
 </script>

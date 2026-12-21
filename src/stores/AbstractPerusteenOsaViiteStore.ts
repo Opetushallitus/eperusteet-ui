@@ -87,9 +87,10 @@ export abstract class AbstractPerusteenOsaViiteStore implements IEditoitava {
     AbstractPerusteenOsaViiteStore.config.router.push({ name: 'perusteprojekti' });
   }
 
-  public async create(otsikko?, tekstikappaleIsa?) {
+  public async create(otsikko?, tekstikappaleIsa?, perusteenOsanTiedot?: Record<string, unknown>) {
     const perusteenOsa = {
       perusteenOsa: {
+        ...perusteenOsanTiedot,
         osanTyyppi: this.getOsanType(),
       } as any,
     };
