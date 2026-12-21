@@ -7,7 +7,7 @@
     <div
       v-for="(rivi, index) in rivit"
       :key="rivi.key"
-      class="flex flex-wrap gap-4 pb-2"
+      class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 pb-2"
       :class="{
         'valiotsikko-rivi': rivi.type === 'otsikko',
         'tavoite-rivi': rivi.type === 'tavoite',
@@ -18,41 +18,37 @@
         aria-hidden="true"
         class="tavoite-merkki"
       >&bull;</span>
-      <div class="flex-[11] min-w-0">
-        <div
-          v-if="rivi.type === 'otsikko'"
-          class="mb-1"
-        >
-          {{ $t('tavoitteen-valiotsikko') }}
-        </div>
-        <EpInput
-          :model-value="rivi.type === 'otsikko' ? rivi.ryhma.otsikko : rivi.tavoite"
-          :is-editing="true"
-          :disabled="rivi.type === 'tavoite' && rivi.tavoite.uri !== undefined"
-          :placeholder="rivi.type === 'otsikko' ? $t('tavoitteen-valiotsikko') : ''"
-          :aria-label="$t(rivi.type === 'otsikko' ? 'tavoitteen-valiotsikko' : 'tavoite-otsikko')"
-          @update:model-value="paivitaRivi(rivi, $event)"
-        >
-          <template #left>
-            <div class="order-handle m-1">
-              <EpMaterialIcon>drag_indicator</EpMaterialIcon>
-            </div>
-          </template>
-        </EpInput>
+      <div
+        v-if="rivi.type === 'otsikko'"
+        class="col-span-2 mb-1"
+      >
+        {{ $t('tavoitteen-valiotsikko') }}
       </div>
-      <div class="w-1/12 self-end">
-        <button
-          type="button"
-          class="default-icon clickable mt-1"
-          :disabled="index === 0 && rivit[1]?.type === 'tavoite'"
-          :aria-label="$t(rivi.type === 'otsikko' ? 'poista-valiotsikko' : 'poista-tavoite')"
-          @click="poistaRivi(rivi)"
-        >
-          <EpMaterialIcon icon-shape="outlined">
-            delete
-          </EpMaterialIcon>
-        </button>
-      </div>
+      <EpInput
+        :model-value="rivi.type === 'otsikko' ? rivi.ryhma.otsikko : rivi.tavoite"
+        :is-editing="true"
+        :disabled="rivi.type === 'tavoite' && rivi.tavoite.uri !== undefined"
+        :placeholder="rivi.type === 'otsikko' ? $t('tavoitteen-valiotsikko') : ''"
+        :aria-label="$t(rivi.type === 'otsikko' ? 'tavoitteen-valiotsikko' : 'tavoite-otsikko')"
+        @update:model-value="paivitaRivi(rivi, $event)"
+      >
+        <template #left>
+          <div class="order-handle m-1">
+            <EpMaterialIcon>drag_indicator</EpMaterialIcon>
+          </div>
+        </template>
+      </EpInput>
+      <button
+        type="button"
+        class="default-icon clickable flex items-center justify-center"
+        :disabled="index === 0 && rivit[1]?.type === 'tavoite'"
+        :aria-label="$t(rivi.type === 'otsikko' ? 'poista-valiotsikko' : 'poista-tavoite')"
+        @click="poistaRivi(rivi)"
+      >
+        <EpMaterialIcon icon-shape="outlined">
+          delete
+        </EpMaterialIcon>
+      </button>
     </div>
   </VueDraggable>
   <div class="flex flex-wrap gap-2">
@@ -73,9 +69,8 @@
     </EpButton>
   </div>
 </template>
-
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, toRaw } from 'vue';
 import { VueDraggable, type MoveEvent } from 'vue-draggable-plus';
 import type { KoulutuksenOsaDto } from '@shared/api/eperusteet';
 import EpInput from '@shared/components/forms/EpInput.vue';
@@ -84,18 +79,19 @@ import EpMaterialIcon from '@shared/components/EpMaterialIcon/EpMaterialIcon.vue
 
 type Ryhma = NonNullable<NonNullable<KoulutuksenOsaDto['tavoiteryhmat']>[number]>;
 type Tavoite = NonNullable<Ryhma['tavoitteet']>[number];
-type Rivi = { key: number; type: 'tavoite'; tavoite: Tavoite }
-  | { key: number; type: 'otsikko'; ryhma: Ryhma };
+type Rivi = { key: string; type: 'tavoite'; tavoite: Tavoite }
+  | { key: string; type: 'otsikko'; ryhma: Ryhma };
 
 const tavoiteryhmat = defineModel<Ryhma[]>({ required: true });
 
-let nextKey = 0;
-const tavoiteRivi = (tavoite: Tavoite): Rivi => ({ key: nextKey++, type: 'tavoite', tavoite });
-const otsikkoRivi = (ryhma: Ryhma): Rivi => ({ key: nextKey++, type: 'otsikko', ryhma });
-const state = ref<Rivi[]>(tavoiteryhmat.value.flatMap(ryhma => [
-  otsikkoRivi(ryhma),
-  ...(ryhma.tavoitteet || []).map(tavoiteRivi),
-]));
+const riviavaimet = new WeakMap<object, string>();
+
+function tempKey(obj: object) {
+  const data = toRaw(obj);
+  const key = riviavaimet.get(data) ?? crypto.randomUUID();
+  riviavaimet.set(data, key);
+  return key;
+}
 
 const dragOptions = {
   animation: 300,
@@ -108,47 +104,49 @@ const dragOptions = {
   },
 };
 
-function tallennaRivit() {
-  const ryhmat: (Ryhma & { tavoitteet: Tavoite[] })[] = [];
-  for (const rivi of state.value) {
-    if (rivi.type === 'otsikko') {
-      ryhmat.push({ ...rivi.ryhma, tavoitteet: [] });
+const rivit = computed<Rivi[]>({
+  get: () => tavoiteryhmat.value.flatMap(ryhma => [
+    { key: tempKey(ryhma), type: 'otsikko' as const, ryhma },
+    ...(ryhma.tavoitteet || []).map(tavoite => ({ key: tempKey(tavoite), type: 'tavoite' as const, tavoite })),
+  ]),
+  set: (value) => {
+    const ryhmat: (Ryhma & { tavoitteet: Tavoite[] })[] = [];
+    for (const rivi of value) {
+      if (rivi.type === 'otsikko') {
+        const ryhma = { ...rivi.ryhma, tavoitteet: [] };
+        riviavaimet.set(ryhma, rivi.key || crypto.randomUUID());
+        ryhmat.push(ryhma);
+      }
+      else {
+        riviavaimet.set(toRaw(rivi.tavoite), rivi.key || crypto.randomUUID());
+        ryhmat[ryhmat.length - 1].tavoitteet.push(rivi.tavoite);
+      }
     }
-    else {
-      ryhmat[ryhmat.length - 1].tavoitteet.push(rivi.tavoite);
-    }
-  }
-  tavoiteryhmat.value = ryhmat;
-}
-
-const rivit = computed({
-  get: () => state.value,
-  set: (value: Rivi[]) => {
-    state.value = value;
-    tallennaRivit();
+    tavoiteryhmat.value = ryhmat;
   },
 });
 
 function paivitaRivi(rivi: Rivi, value: Tavoite) {
-  if (rivi.type === 'otsikko') {
-    rivi.ryhma = { ...rivi.ryhma, otsikko: value };
-  }
-  else {
-    rivi.tavoite = value;
-  }
-  tallennaRivit();
+  rivit.value = rivit.value.map((r): Rivi => {
+    if (r.key !== rivi.key) {
+      return r;
+    }
+    return r.type === 'otsikko'
+      ? { ...r, ryhma: { ...r.ryhma, otsikko: value } }
+      : { ...r, tavoite: value };
+  });
 }
 
 function poistaRivi(rivi: Rivi) {
-  rivit.value = state.value.filter(item => item.key !== rivi.key);
+  rivit.value = rivit.value.filter(r => r.key !== rivi.key);
 }
 
 function lisaaTavoite() {
-  rivit.value = [...state.value, tavoiteRivi({})];
+  rivit.value = [...rivit.value, { key: '', type: 'tavoite', tavoite: {} }];
 }
 
 function lisaaOtsikko() {
-  rivit.value = [...state.value, otsikkoRivi({ otsikko: {}, tavoitteet: [] })];
+  rivit.value = [...rivit.value, { key: '', type: 'otsikko', ryhma: { otsikko: {}, tavoitteet: [] } }];
 }
 </script>
 
@@ -164,6 +162,7 @@ function lisaaOtsikko() {
 
 .tavoite-rivi {
   position: relative;
+  padding-right: 0.75rem;
   padding-left: 1.75rem;
 }
 
