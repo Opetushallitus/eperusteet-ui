@@ -276,7 +276,7 @@
           </div>
         </div>
       </template>
-      <template v-if="koulutustyyppi !== Koulutustyyppi.telmavalmentava">
+      <template v-if="!onTelma">
         <hr>
         <div class="flex flex-wrap gap-4">
           <div class="md:w-5/6">
@@ -325,15 +325,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, inject, useTemplateRef } from 'vue';
+import { ref, computed, watch, inject } from 'vue';
 import { useRoute } from 'vue-router';
 import * as _ from 'lodash';
 import { VueDraggable } from 'vue-draggable-plus';
 import { PerusteStore } from '@/stores/PerusteStore';
 import { KoulutuksenOsaStore } from '@/stores/KoulutuksenOsaStore';
-import { KuvaStore } from '@/stores/KuvaStore';
 import { EditointiStore } from '@shared/components/EpEditointi/EditointiStore';
-import EpSpinner from '@shared/components/EpSpinner/EpSpinner.vue';
 import EpEditointi from '@shared/components/EpEditointi/EpEditointi.vue';
 import EpKoodistoSelect from '@shared/components/EpKoodistoSelect/EpKoodistoSelect.vue';
 import { getKoodistoSivutettuna, KoodistoSelectStore } from '@shared/components/EpKoodistoSelect/KoodistoSelectStore';
