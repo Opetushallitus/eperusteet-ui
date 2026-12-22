@@ -10,7 +10,10 @@
       </h2>
     </template>
     <template #default="{ data, isEditing, validation }">
-      <div class="flex flex-wrap gap-4 mb-4">
+      <div
+        v-if="!onTelma"
+        class="flex flex-wrap gap-4 mb-4"
+      >
         <div class="w-full">
           <EpFormGroup
             :label="$t('koulutustyyppi')"
@@ -32,11 +35,11 @@
                 name="koulutustyyppi"
                 :validation="validation.koulutusOsanKoulutustyyppi"
               >
-                {{ $t(koulutustyyppiLabel(type)) }}
+                {{ $t(type) }}
               </EpRadio>
             </template>
             <template v-else>
-              {{ $t(koulutustyyppiLabel(data.koulutusOsanKoulutustyyppi)) }}
+              {{ $t(data.koulutusOsanKoulutustyyppi) }}
             </template>
             <p
               v-if="!isEditing && !data.koulutusOsanKoulutustyyppi"
@@ -175,12 +178,16 @@
           <h3 class="mb-4">
             {{ $t(koulutuksenOsaTavoitteetOtsikko(koulutustyyppi)) }}
           </h3>
-          <EpFormGroup :label="$t('opiskelija')">
+          <div class="mb-4">
+            <h4
+              v-if="!onTelma && (isEditing || data.tavoitteet.length > 0)"
+              class="mb-2 font-semibold"
+            >
+              {{ $t('opiskelija') }}
+            </h4>
             <EpTelmaTavoitteet
-              v-if="isEditing && koulutustyyppi === Koulutustyyppi.telmavalmentava"
-              :tavoitteet="data.tavoitteet"
-              :tavoiteryhmat="data.tavoiteryhmat"
-              @update="(tavoitteet, tavoiteryhmat) => { data.tavoitteet = tavoitteet; data.tavoiteryhmat = tavoiteryhmat; }"
+              v-if="isEditing && onTelma"
+              v-model="data.tavoiteryhmat"
             />
             <template v-else-if="isEditing">
               <VueDraggable
@@ -227,7 +234,7 @@
               </EpButton>
             </template>
             <template v-else>
-              <ul v-if="data.tavoitteet.length > 0">
+              <ul v-if="!onTelma && data.tavoitteet.length > 0">
                 <li
                   v-for="tavoite in data.tavoitteet"
                   :key="tavoite.id"
@@ -237,13 +244,13 @@
               </ul>
               <EpKoulutuksenOsaTavoiteryhmat :tavoiteryhmat="data.tavoiteryhmat" />
               <p
-                v-if="data.tavoitteet.length === 0 && data.tavoiteryhmat.length === 0"
+                v-if="!data.tavoiteryhmat?.length && data.tavoitteet.length === 0"
                 class="font-italic"
               >
                 {{ $t('ei-asetettu') }}
               </p>
             </template>
-          </EpFormGroup>
+          </div>
         </div>
       </div>
       <template v-if="naytaLaajaAlainenOsaaminen(data, isEditing)">
@@ -269,62 +276,62 @@
           </div>
         </div>
       </template>
-      <hr>
-      <div class="flex flex-wrap gap-4">
-        <div class="md:w-5/6">
-          <EpFormGroup>
-            <template #label>
-              <h3>{{ $t('keskeinen-sisalto') }}</h3>
-            </template>
-            <EpContent
-              v-if="isEditing || !isEditing && data.keskeinenSisalto"
-              v-model="data.keskeinenSisalto"
-              layout="normal"
-              :is-editable="isEditing"
-              :kuva-handler="kuvaHandler"
-            />
-            <EpAlert
-              v-if="!isEditing && !data.keskeinenSisalto"
-              :text="$t('ei-sisaltoa')"
-            />
-          </EpFormGroup>
+      <template v-if="!onTelma">
+        <hr>
+        <div class="flex flex-wrap gap-4">
+          <div class="md:w-5/6">
+            <EpFormGroup>
+              <template #label>
+                <h3>{{ $t('keskeinen-sisalto') }}</h3>
+              </template>
+              <EpContent
+                v-if="isEditing || !isEditing && data.keskeinenSisalto"
+                v-model="data.keskeinenSisalto"
+                layout="normal"
+                :is-editable="isEditing"
+                :kuva-handler="kuvaHandler"
+              />
+              <EpAlert
+                v-if="!isEditing && !data.keskeinenSisalto"
+                :text="$t('ei-sisaltoa')"
+              />
+            </EpFormGroup>
+          </div>
         </div>
-      </div>
-      <hr>
-      <div class="flex flex-wrap gap-4">
-        <div class="md:w-5/6">
-          <EpFormGroup>
-            <template #label>
-              <h3>{{ $t('arviointi') }}</h3>
-            </template>
-            <EpContent
-              v-if="isEditing || !isEditing && data.arvioinninKuvaus"
-              v-model="data.arvioinninKuvaus"
-              layout="normal"
-              :is-editable="isEditing"
-              :kuva-handler="kuvaHandler"
-            />
-            <EpAlert
-              v-if="!isEditing && !data.arvioinninKuvaus"
-              :text="$t('ei-sisaltoa')"
-            />
-          </EpFormGroup>
+        <hr>
+        <div class="flex flex-wrap gap-4">
+          <div class="md:w-5/6">
+            <EpFormGroup>
+              <template #label>
+                <h3>{{ $t('arviointi') }}</h3>
+              </template>
+              <EpContent
+                v-if="isEditing || !isEditing && data.arvioinninKuvaus"
+                v-model="data.arvioinninKuvaus"
+                layout="normal"
+                :is-editable="isEditing"
+                :kuva-handler="kuvaHandler"
+              />
+              <EpAlert
+                v-if="!isEditing && !data.arvioinninKuvaus"
+                :text="$t('ei-sisaltoa')"
+              />
+            </EpFormGroup>
+          </div>
         </div>
-      </div>
+      </template>
     </template>
   </EpEditointi>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, inject, useTemplateRef } from 'vue';
+import { ref, computed, watch, inject } from 'vue';
 import { useRoute } from 'vue-router';
 import * as _ from 'lodash';
 import { VueDraggable } from 'vue-draggable-plus';
 import { PerusteStore } from '@/stores/PerusteStore';
 import { KoulutuksenOsaStore } from '@/stores/KoulutuksenOsaStore';
-import { KuvaStore } from '@/stores/KuvaStore';
 import { EditointiStore } from '@shared/components/EpEditointi/EditointiStore';
-import EpSpinner from '@shared/components/EpSpinner/EpSpinner.vue';
 import EpEditointi from '@shared/components/EpEditointi/EpEditointi.vue';
 import EpKoodistoSelect from '@shared/components/EpKoodistoSelect/EpKoodistoSelect.vue';
 import { getKoodistoSivutettuna, KoodistoSelectStore } from '@shared/components/EpKoodistoSelect/KoodistoSelectStore';
@@ -368,17 +375,12 @@ const koulutuksenosaId = computed(() => {
 
 const kuvaHandler = inject('kuvaHandler');
 
-const telmaKoulutusOsanKoulutustyyppi = _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.TELMA);
-
-const koulutusOsanKoulutustyypit = computed((): string[] => {
-  return [
-    _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.TUTKINTOKOULUTUKSEENVALMENTAVA),
-    ...(koulutustyyppi.value === Koulutustyyppi.telmavalmentava ? [telmaKoulutusOsanKoulutustyyppi] : []),
-    _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.PERUSOPETUS),
-    _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.LUKIOKOULUTUS),
-    _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.AMMATILLINENKOULUTUS),
-  ];
-});
+const koulutusOsanKoulutustyypit = [
+  _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.TUTKINTOKOULUTUKSEENVALMENTAVA),
+  _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.PERUSOPETUS),
+  _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.LUKIOKOULUTUS),
+  _.toLower(KoulutuksenOsaDtoKoulutusOsanKoulutustyyppiEnum.AMMATILLINENKOULUTUS),
+];
 
 const koulutusOsanTyypit = computed((): string[] => {
   return [
@@ -486,15 +488,12 @@ watch(versionumero, async () => {
   await fetch();
 });
 const koulutustyyppi = computed(() => props.perusteStore.peruste.value?.koulutustyyppi);
+const onTelma = computed(() => koulutustyyppi.value === Koulutustyyppi.telmavalmentava);
 
 function naytaLaajaAlainenOsaaminen(data: any, isEditing: boolean) {
   return isEditing
     || koulutustyyppi.value !== Koulutustyyppi.telmavalmentava
     || (data.laajaAlaisenOsaamisenKuvaus && hasHtmlContent($kaanna(data.laajaAlaisenOsaamisenKuvaus, false, false)));
-}
-
-function koulutustyyppiLabel(type: string) {
-  return type === telmaKoulutusOsanKoulutustyyppi ? Koulutustyyppi.telmavalmentava : type;
 }
 
 </script>
