@@ -33,7 +33,7 @@
     "@vuelidate/validators": "^2.0.4",
     "animate.css": "^3.7.2",
     "apexcharts": "^5.16.0",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "deepdash": "^5.3.9",
     "exceljs": "^4.4.0",
     "he": "^1.2.0",
