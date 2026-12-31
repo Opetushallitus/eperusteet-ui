@@ -64,6 +64,10 @@ export class TiedotteetStore implements ITiedotteetProvider {
     return (await Tiedotteet.getTiedote(id)).data;
   }
 
+  public async getAsiasanat(): Promise<Record<string, string[]>> {
+    return (await Tiedotteet.getTiedotteidenAsiasanat()).data;
+  }
+
   public async save(tiedote: TiedoteDto) {
     if (_.isNil(tiedote.id)) {
       const tallennettu = (await Tiedotteet.addTiedote(tiedote)).data;
